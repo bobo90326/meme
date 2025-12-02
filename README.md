@@ -1,103 +1,91 @@
-# MemeToken Project
+# MemeToken 项目
 
-This project implements a SHIB-style Meme token on Ethereum/EVM compatible chains using Solidity and Hardhat. It includes advanced features like automatic liquidity generation, transaction taxes, and anti-whale mechanisms.
+这是一个基于 Solidity 和 Hardhat 开发的 SHIB 风格 Meme 代币项目，适用于以太坊及兼容 EVM 的区块链（如 BSC, Base 等）。项目集成了代币税收、防巨鲸交易限制、以及 Uniswap V2 流动性池管理功能。
 
-## Features
+## 核心功能
 
-*   **Tokenomics**:
-    *   **Total Supply**: 1,000,000,000 MEME
-    *   **Buy Tax**: 5% (Configurable, max 10%)
-    *   **Sell Tax**: 5% (Configurable, max 10%)
-    *   **Tax Distribution**: Taxes are collected and can be used for marketing or auto-liquidity.
-*   **Liquidity Management**:
-    *   Integrated with Uniswap V2 Router.
-    *   **Auto Liquidity**: Functionality to add liquidity directly from the contract.
-*   **Anti-Whale & Protection**:
-    *   **Max Transaction Limit**: Restricts the maximum amount per transaction (default 1% of total supply).
-    *   **Cooldown Timer**: Prevents bots from spamming transactions (default 30 seconds).
-    *   **Max Wallet**: (Can be extended)
-*   **Security**:
-    *   Based on OpenZeppelin's `ERC20` and `Ownable` standards.
-    *   Whitelist mechanism (`isExcludedFromFee`) for owner and contract addresses.
+### 🪙 代币经济学 (Tokenomics)
+*   **初始总量**: 1,000,000,000 (10亿) MEME
+*   **交易税费**:
+    *   **买入税**: 5% (可调整，最大 10%)
+    *   **卖出税**: 5% (可调整，最大 10%)
+    *   **税收分配**: 自动发送至营销/税收钱包 (`taxWallet`)。
 
-## Tech Stack
+### 🛡️ 安全与防操纵机制
+*   **防巨鲸 (Anti-Whale)**: 限制单笔最大交易金额（默认为总量的 1%），防止大户一次性抛售造成价格剧烈波动。
+*   **防机器人 (Cooldown)**: 交易冷却时间限制（默认 30秒），防止机器人进行高频套利交易。
+*   **白名单机制**: 合约拥有者、合约本身及特定地址可被豁免税收和交易限制，便于管理和做市。
 
-*   **Solidity**: ^0.8.0
-*   **Hardhat**: Development environment.
-*   **Ethers.js**: Blockchain interaction.
-*   **Chai**: Testing framework.
-*   **OpenZeppelin Contracts**: Standard secure contract implementations.
+### 💧 流动性管理
+*   **Uniswap V2 集成**: 内置与 Uniswap V2 Router 的交互逻辑。
+*   **便捷加池**: 提供 `addLiquidity` 函数，支持合约拥有者方便地添加流动性 (ETH + 代币)。
 
-## Getting Started
+## 技术栈
 
-### Prerequisites
+*   **开发语言**: Solidity ^0.8.20
+*   **开发框架**: Hardhat
+*   **测试框架**: Ethers.js & Chai
+*   **合约标准**: OpenZeppelin (ERC20, Ownable)
 
-*   Node.js (v14+ recommended)
-*   npm or yarn
+## 快速开始
 
-### Installation
+### 1. 环境准备
+确保你安装了 [Node.js](https://nodejs.org/) (推荐 v16+)。
 
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/bobo90326/meme.git
-    cd meme
-    ```
+### 2. 安装依赖
 
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
+```bash
+git clone https://github.com/bobo90326/meme.git
+cd meme
+npm install
+```
 
-### Compilation
-
-Compile the smart contracts:
+### 3. 编译合约
 
 ```bash
 npx hardhat compile
 ```
 
-### Testing
+### 4. 运行测试
 
-Run the automated test suite to verify contract logic:
+项目包含完整的自动化测试用例，覆盖了代币发行、交易限制、税收计算等核心逻辑。
 
 ```bash
 npx hardhat test
 ```
 
-The tests cover:
-*   Initial supply verification.
-*   Transaction limits (Anti-Whale).
-*   Sell tax application.
+**测试覆盖点**:
+*   初始供应量验证
+*   最大交易额限制 (Max Tx Amount)
+*   卖出税收扣除 (Sell Tax)
 
-### Deployment
+### 5. 部署合约
 
-1.  **Configure Network**:
-    Update `hardhat.config.js` with your target network settings (Infura/Alchemy URL and Private Key).
+修改 `hardhat.config.js` 配置你的目标网络（如 Sepolia, Goerli, BSC Testnet），然后运行部署脚本：
 
-2.  **Deploy**:
-    Run the deployment script. Note that you might need to update the `routerAddress` in `scripts/deploy.js` depending on the network (Ethereum Mainnet vs BSC vs Testnets).
+```bash
+# 部署到本地 Hardhat 网络
+npx hardhat run scripts/deploy.js
 
-    ```bash
-    npx hardhat run scripts/deploy.js --network <network-name>
-    ```
+# 部署到指定网络 (需在 hardhat.config.js 中配置)
+npx hardhat run scripts/deploy.js --network <network-name>
+```
 
-    *   **Local Test**: `npx hardhat run scripts/deploy.js` (Deploys to local Hardhat network).
+⚠️ **重要提示**: 在部署前，请务必检查 `scripts/deploy.js` 中的 `routerAddress`。不同链的 Uniswap/PancakeSwap 路由地址不同：
+*   **Ethereum Mainnet**: `0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D`
+*   **BSC Mainnet**: `0x10ED43C718714eb63d5aA57B78B54704E256024E`
+*   **Base**: 请查询对应的 Swap 路由地址。
 
-## Contract Details
+## 合约管理接口
 
-### Key Functions
+合约部署后，拥有者 (Owner) 可调用以下函数进行管理：
 
-*   `constructor(address _router)`: Initializes the token with total supply and Uniswap Router.
-*   `addLiquidity(uint256 tokenAmount)`: Adds liquidity to Uniswap V2 pool.
-*   `setTaxes(uint256 _buyTax, uint256 _sellTax)`: Adjusts tax rates (Owner only).
-*   `setLiquidityPool(address _liquidityPool)`: Sets the address of the liquidity pool pair.
-*   `excludeFromFee(address _account, bool _excluded)`: Manages whitelist addresses.
+*   `setTaxes(uint256 _buyTax, uint256 _sellTax)`: 修改买卖税率。
+*   `setMaxTxAmount(uint256 _maxTxAmount)`: 修改最大交易限额。
+*   `excludeFromFee(address _account, bool _excluded)`: 设置免税白名单。
+*   `setLiquidityPool(address _liquidityPool)`: 设置流动性池地址（用于识别买卖行为）。
+*   `addLiquidity(uint256 tokenAmount)`: 向去中心化交易所添加流动性。
 
-### Router Addresses (Reference)
+## 许可证
 
-*   **Ethereum Mainnet (Uniswap V2)**: `0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D`
-*   **BSC Mainnet (PancakeSwap V2)**: `0x10ED43C718714eb63d5aA57B78B54704E256024E`
-
-## License
-
-This project is licensed under the MIT License.
+本项目采用 MIT 许可证。
